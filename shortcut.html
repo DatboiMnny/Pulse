@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pulse Sync shortcut</title>
+<meta name="theme-color" content="#f2f5f9">
+<style>
+:root{--bg:#f2f5f9;--card:#fff;--ink:#121826;--muted:#7a8496;--soft:#eef2f7;--brand:#1f6feb;--hr:#ff4f6b}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0f17;--card:#151b26;--ink:#eef2f8;--muted:#95a0b3;--soft:#1c2433;--brand:#6ea8ff}}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+main{max-width:600px;margin:0 auto}
+h1{font-size:28px;margin:8px 0 4px;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 8px}
+.card{background:var(--card);border-radius:22px;padding:18px;margin:14px 0}
+.muted{color:var(--muted)}
+ol{padding-left:22px;margin:8px 0}li{margin:7px 0}
+code,.a{background:var(--soft);border-radius:8px;padding:2px 7px;font-weight:600;font-family:inherit}
+.a{color:var(--brand)}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 4px;border-top:1px solid var(--soft)}td:last-child{color:var(--muted)}
+.tip{border-left:4px solid var(--hr);padding:4px 0 4px 12px;margin:10px 0}
+a{color:var(--brand)}
+</style>
+</head>
+<body><main>
+<p><a href="./">‹ Back to Pulse</a></p>
+<h1>Pulse Sync shortcut</h1>
+<p class="muted">A one-time setup, about 10 minutes. After that, one tap copies your last 2 days of Apple Health data, and Pulse reads it.</p>
+
+<div class="card"><h2>Before you start</h2>
+<ol><li>In <b>Zepp</b>: Profile › <b>Apple Health</b> › turn on everything.</li>
+<li>Add Pulse to your Home Screen: in Safari tap Share › <b>Add to Home Screen</b>. Always open Pulse from that icon: the Home Screen app keeps its own data, separate from Safari.</li></ol></div>
+
+<div class="card"><h2>1. Make the shortcut</h2>
+<ol><li>Open <b>Shortcuts</b>, tap <b>+</b>, and name it <code>Pulse Sync</code>.</li>
+<li>Add the action <span class="a">Find Health Samples</span>. Tap <b>Type</b> and pick <b>Heart Rate Variability</b>. Tap <b>Add Filter</b> › <b>Start Date</b> › <b>is in the last</b> › <code>2</code> <b>days</b>.</li>
+<li>Add <span class="a">Add to Variable</span> right after it. Name the variable <code>Samples</code>.</li>
+<li>Repeat steps 2 and 3 for each of these types (long-press the two actions › Duplicate, then change the Type):
+<table>
+<tr><td>Resting Heart Rate</td><td>recovery</td></tr>
+<tr><td>Heart Rate</td><td>sleeping heart rate, ranges</td></tr>
+<tr><td>Sleep</td><td>sleep stages <i>(may be called Sleep Analysis)</i></td></tr>
+<tr><td>Blood Oxygen</td><td>SpO₂</td></tr>
+<tr><td>Respiratory Rate</td><td>breathing</td></tr>
+<tr><td>Steps</td><td></td></tr>
+<tr><td>Active Energy</td><td></td></tr>
+<tr><td>VO₂ Max</td><td>optional</td></tr>
+<tr><td>Sleeping Wrist Temperature</td><td>optional, if it's there</td></tr>
+</table></li></ol></div>
+
+<div class="card"><h2>2. Turn the samples into text</h2>
+<ol><li>Add <span class="a">Repeat with Each</span> and set it to repeat with <b>Samples</b>.</li>
+<li>Inside the repeat, add a <span class="a">Text</span> action and type this, using the variable picker for each part:<br>
+<code>Repeat Item</code>›<b>Type</b> <code>|</code> <code>Repeat Item</code>›<b>Start Date</b> <code>|</code> <code>Repeat Item</code>›<b>End Date</b> <code>|</code> <code>Repeat Item</code>›<b>Value</b> <code>|</code> <code>Repeat Item</code>›<b>Unit</b> <code>|</code> <code>Repeat Item</code>›<b>Source</b>
+<p class="tip">To pick a part: tap <b>Repeat Item</b> in the variable bar, tap it again in the text, and choose Type, Start Date and so on. For both dates, also set <b>Date Format</b> to <b>ISO 8601</b> and turn on <b>Include ISO 8601 Time</b>. The <code>|</code> is the vertical bar key (123 › #+=).</p></li>
+<li>Still inside the repeat, add <span class="a">Add to Variable</span> › name it <code>Lines</code>.</li>
+<li>After <b>End Repeat</b>, add <span class="a">Combine Text</span>: combine <b>Lines</b> with <b>New Lines</b>.</li>
+<li>Add <span class="a">Copy to Clipboard</span>.</li>
+<li>Add <span class="a">Show Notification</span> with the text <code>Copied. Open Pulse and tap Paste.</code></li></ol>
+<p class="muted">The first run asks to allow access to Health data: tap <b>Allow</b> for all.</p></div>
+
+<div class="card"><h2>2b. Easier: copy one line per sample</h2>
+<p class="muted">If the Text step is fiddly, it's fine to leave out <b>Unit</b> and <b>Source</b>. Pulse needs at least Type | Start Date | End Date | Value.</p></div>
+
+<div class="card"><h2>3. Every day</h2>
+<ol><li>Run <b>Pulse Sync</b> (add it to your Home Screen or a widget, or ask Siri: “Pulse Sync”).</li>
+<li>Open Pulse › Today › <b>Paste from Pulse Sync shortcut</b>. Allow the paste.</li></ol>
+<p class="muted">Want it automatic? Shortcuts › <b>Automation</b> › <b>+</b> › <b>Time of Day</b> (e.g. 9:00 am) › <b>Run Immediately</b> › pick Pulse Sync. Then you only need to open Pulse and tap Paste.</p></div>
+
+<div class="card"><h2>All your history</h2>
+<p class="muted">For everything Apple Health has ever stored: Health app › your picture › <b>Export All Health Data</b> › Save to Files. Then in Pulse › Me › <b>Import or set up syncing</b> › Choose export.zip.</p></div>
+
+<p class="muted" style="font-size:13px">Your data stays on your phone. Pulse never sends it anywhere.</p>
+</main></body>
+</html>
