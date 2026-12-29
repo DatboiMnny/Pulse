@@ -8,7 +8,10 @@
 const K = 'pl_health';
 const pad = n => String(n).padStart(2, '0');
 const dayKey = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const load = () => { try{ return Object.assign({days: {}, nights: {}, workouts: [], last: 0, lastSrc: ''}, JSON.parse(localStorage.getItem(K)) || {}); }catch(e){ return {days: {}, nights: {}, workouts: [], last: 0}; } };
+const read = raw => { try{ return Object.assign({days: {}, nights: {}, workouts: [], last: 0, lastSrc: ''}, JSON.parse(raw) || {}); }catch(e){ return {days: {}, nights: {}, workouts: [], last: 0}; } };
+// Charts ask for this hundreds of times a screen, so parse again only when the saved text changes. Treat the result as read-only.
+let seen = {raw: undefined, db: null};
+const load = () => { let raw = null; try{ raw = localStorage.getItem(K); }catch(e){} if (raw !== seen.raw) seen = {raw, db: read(raw)}; return seen.db; };
 const save = d => { try{ localStorage.setItem(K, JSON.stringify(d)); return true; }catch(e){ return false; } };
 const KEEP_DAYS = 400;
 
@@ -91,7 +94,7 @@ function collector(){
 // Merge a finished collector into storage. A new value replaces an old one only when it's at least as complete,
 // so overlapping imports never double count.
 function commit(c, label){
-  const db = load();
+  const db = structuredClone(load());   // own copy, because this one is changed
   Object.entries(c.q).forEach(([k, d]) => {
     const day = db.days[k] = db.days[k] || {};
     Object.entries(d).forEach(([m, cell]) => {
