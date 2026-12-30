@@ -135,7 +135,7 @@ async function keepAwake(on){
   }catch(e){}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible'){ if (wk) keepAwake(true); if (st.status === 'off') autoConnect(); }
+  if (document.visibilityState === 'visible'){ if (wk) keepAwake(true); if (st.status === 'off') autoConnect(); if (view === 'now') render(); }
 });
 window.addEventListener('beforeunload', e => { if (wk){ e.preventDefault(); e.returnValue = ''; } });
 
@@ -297,6 +297,7 @@ function dayLines(name, h, ks, gets, o){
 }
 // Heart rate over a stretch of time: pts [[t, bpm]]
 function trace(pts, t0, t1, h, tips){
+  pts = pts.filter(q => q[0] >= t0 && q[0] <= t1);   // pauses and dropouts can leave readings outside the span
   if (pts.length < 2) return '';
   const v = pts.map(p => p[1]), y = scale(Math.min(...v) - 4, Math.max(...v) + 4), p = pts.map(q => [(q[0] - t0) / (t1 - t0) * 100, y(q[1])]);
   const body = lines([[p, WHITE]]) + dot(p[p.length - 1], AMBER);
@@ -325,7 +326,8 @@ const chartOf = e => e.target.closest ? e.target.closest('.chart[data-tips]') : 
 const pickNight = (c, j) => { const k = c.dataset.pick.split(',')[j]; if (k && k !== sleepDay){ sleepDay = k; renderSleep(); enter($('#v-sleep')); } };
 ['pointermove', 'pointerdown'].forEach(t => document.addEventListener(t, e => { const c = chartOf(e); if (c) readout(c, slotAt(c, e)); else clearTip(); }));
 document.addEventListener('click', e => { const c = chartOf(e); if (c && c.dataset.pick) pickNight(c, slotAt(c, e)); });
-document.addEventListener('focusout', clearTip);
+document.addEventListener('focusout', e => { const c = chartOf(e); if (c && c.contains(tipEls[0])) clearTip(); });   // not when focus moves to the chart just tapped
+document.addEventListener('pointercancel', clearTip);   // the finger turned out to be scrolling
 document.addEventListener('keydown', e => {
   const c = chartOf(e); if (!c) return;
   const n = JSON.parse(c.dataset.tips).length, j = c._j == null ? n - 1 : c._j;
@@ -336,7 +338,7 @@ document.addEventListener('keydown', e => {
 
 // ---------------- motion ----------------
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-// When a screen opens: charts draw in, numbers count up, and one light travels the HRV line. Never on live redraws.
+// When a screen opens: charts draw in and numbers count up. Never on live redraws.
 function enter(el, first){
   if (calm.matches) return;
   el.classList.remove('enter', 'first'); void el.offsetWidth; el.classList.add('enter'); if (first) el.classList.add('first');
@@ -348,6 +350,11 @@ function enter(el, first){
     (function step(now){ const p = Math.min(1, Math.max(0, now - t0) / 900), k = 1 - (1 - p) ** 3; if (!b.isConnected) return;
       t.data = p < 1 ? (v * k).toLocaleString('en-AU', {minimumFractionDigits: dp, maximumFractionDigits: dp}) : end; if (p < 1) requestAnimationFrame(step); })(t0);
   });
+}
+
+// One light travels the HRV line
+function glow(el){
+  if (calm.matches) return;
   el.querySelectorAll('.comet').forEach(c => {
     const p = c.dataset.p.split(' ').map(s => s.split(',').map(Number)), fr = [];
     p.slice(1).forEach((b, i) => { const a = p[i], m = (a[0] + b[0]) / 2; for (let s = 0; s < 8; s++){ const t = s / 8, u = 1 - t; fr.push([a[0] * u ** 3 + 3 * m * t * u + b[0] * t ** 3, a[1] + (b[1] - a[1]) * (3 * t * t - 2 * t ** 3)]); } });
@@ -358,8 +365,8 @@ function enter(el, first){
 // ---------------- views ----------------
 const H = window.PulseHealth;
 let view = 'now', trendDays = 7, sleepDay = null;
-let raf = 0;
-function draw(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; strapButton(); if (view === 'now') renderLive(); }); }   // live updates only redraw the strap cards
+let raf = 0, drawnDay = null;
+function draw(){ if (raf) return; raf = requestAnimationFrame(() => { raf = 0; strapButton(); if (view === 'now') (drawnDay === today() ? renderLive : renderNow)(); }); }   // live updates only redraw the strap cards
 function render(){
   if (view === 'now') renderNow();
   else if (view === 'sleep') renderSleep();
@@ -380,7 +387,7 @@ document.addEventListener('click', e => { const b = e.target.closest ? e.target.
 on('tHome', () => show('now'));
 on('tSync', () => pasteSync());
 on('tStrap', () => { if (supported() && st.status === 'off') pick(); else show('now', 'liveHr'); });
-function strapButton(){ const b = $('#tStrap'); b.setAttribute('aria-label', st.status === 'on' ? 'Strap connected: see live heart rate' : supported() ? 'Connect strap' : 'Live heart rate'); b.querySelector('i').classList.toggle('hidden', st.status !== 'on'); }
+function strapButton(){ const b = $('#tStrap'); if (!b) return; b.setAttribute('aria-label', st.status === 'on' ? 'Strap connected: see live heart rate' : supported() ? 'Connect strap' : 'Live heart rate'); b.querySelector('i').classList.toggle('hidden', st.status !== 'on'); }
 
 const fmtMin = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)}h ${pad(m % 60)}m` : `${m}m`; };
 const bigMin = m => { m = Math.round(m); return (m >= 60 ? `${Math.floor(m / 60)}<small>h</small>` : '') + `${m >= 60 ? pad(m % 60) : m}<small>m</small>`; };
@@ -459,6 +466,8 @@ function renderNow(){
     tile('VO₂ max', 'vo2', d.vo2 && r1(d.vo2.v), 'ml/kg/min', '', v => r1(v)),
     tile('Wrist temperature', 'temp', d.temp && r1(d.temp.v), '°C', '', v => r1(v) + ' °C')].join('');
 
+  drawnDay = k;
+  el.getAnimations({subtree: true}).forEach(a => a.cancel());   // an endless animation would keep the replaced cards in memory
   el.innerHTML = `<div class="grid">${hero}
   ${db.last ? lastCard('o4') : syncCard('o2')}
   ${any(rhr, 7) || any(low, 7) ? card('half o3', 'Resting heart rate', num(d.rhr && Math.round(d.rhr.v), 'bpm', vs(d.rhr && d.rhr.v, rc.br, '', true))
@@ -468,15 +477,15 @@ function renderNow(){
   ${any(kcal, 49) ? card('c4 o5', 'Active energy', num(d.kcal && eVal(d.kcal.v), eUnit(), note('today'))
     + `<div class="push">${chart('Active energy, last 7 weeks', 96, bars(d49.map((x, j) => [[kcal(x), j > 41 ? '#ffd27a' : CORAL]]), top49), dayLabels(d49), d49.map(x => kcal(x) == null ? [dayName(x)] : [dayName(x), [eVal(kcal(x)), eUnit()]]), {cls: 'dense'})}${legend([['#ffd27a', 'Last 7 days'], [CORAL, 'Earlier']])}</div>`, go('trends:kcal', 'Active energy trend')) : ''}
   ${night ? card('tall fill o2', nk === k ? 'Last night' : `Sleep, ${dateShort(night.end)}`, num(night.score.total, '/ 100', note(`${fmtMin(night.asleep)} asleep`))
-    + `<div class="push" style="padding-top:8px">${hypnogram(night, 176) || stageBar(night)}${legend((night.score.stages ? ['deep', 'core', 'rem', 'awake'] : ['asleep', 'awake']).map(s => [STAGE[s][1], `${STAGE[s][0]} ${fmtMin(night[s])}`]))}</div>`, go('sleep:' + nk, 'Open sleep')) : ''}
+    + `<div class="push" style="padding-top:8px">${hypnogram(night, 176) || `<p class="muted sm">${clock(night.start)} to ${clock(night.end)}</p>${stageBar(night)}`}${legend((night.score.stages ? ['deep', 'core', 'rem', 'awake'] : ['asleep', 'awake']).map(s => [STAGE[s][1], `${STAGE[s][0]} ${fmtMin(night[s])}`]))}</div>`, go('sleep:' + nk, 'Open sleep')) : ''}
   ${any(steps, 28) ? card('c6 o5', 'Steps', `<div class="ch">${num(d.steps && commas(d.steps.v), '', note('today'))}${weekPill(steps)}</div>`
     + `<div class="push">${chart('Steps, last 4 weeks', 77, dots(d28.map((x, j) => [steps(x), j > 20 ? WHITE : AMBER]), top28, 11), dayLabels(d28), d28.map(x => steps(x) == null ? [dayName(x)] : [dayName(x), [commas(steps(x)), 'steps']]), {cls: 'dots many'})}${legend([[WHITE, 'Last 7 days'], [AMBER, 'Earlier']])}</div>`, go('trends:steps', 'Steps trend')) : ''}
-  ${pv.length > 1 || ps.length > 1 ? card('c6 o3', 'HRV and sleep', num(d.hrv && Math.round(d.hrv.v), 'ms', vs(d.hrv && d.hrv.v, rc.bh, ' ms'))
-    + `<div class="push">${chart('HRV and sleep against your normal, last 7 days', 92, lines([[ps, LIME], [pv, WHITE]], {ref: wy(0)}) + dot(ps[ps.length - 1], LIME) + dot(pv[pv.length - 1]) + comet(pv), dayLabels(week), week.map(x => [dayName(x)].concat(hrv(x) != null ? [[Math.round(hrv(x)) + ' ms', 'HRV']] : [], slept(x) != null ? [[fmtMin(slept(x)), 'asleep']] : [])))}${legend([[WHITE, 'HRV'], [LIME, `Sleep${tn ? ' ' + fmtMin(tn.asleep) : ''}`], ['rgba(255,233,220,.6)', 'Dashed line: your normal']])}</div>`, go('trends:hrv', 'HRV trend')) : ''}
+  ${any(hrv, 7) || any(slept, 7) ? card('c6 o3', 'HRV and sleep', num(d.hrv && Math.round(d.hrv.v), 'ms', vs(d.hrv && d.hrv.v, rc.bh, ' ms'))
+    + (pv.length < 2 && ps.length < 2 ? '<p class="muted sm">The chart starts once Pulse knows your normal, after about 5 days.</p>' : `<div class="push">${chart('HRV and sleep against your normal, last 7 days', 92, lines([[ps, LIME], [pv, WHITE]], {ref: wy(0)}) + dot(ps[ps.length - 1], LIME) + dot(pv[pv.length - 1]) + comet(pv), dayLabels(week), week.map(x => [dayName(x)].concat(hrv(x) != null ? [[Math.round(hrv(x)) + ' ms', 'HRV']] : [], slept(x) != null ? [[fmtMin(slept(x)), 'asleep']] : [])))}${legend([[WHITE, 'HRV'], [LIME, `Sleep${tn ? ' ' + fmtMin(tn.asleep) : ''}`], ['rgba(255,233,220,.6)', 'Dashed line: your normal']])}</div>`), go('trends:hrv', 'HRV trend')) : ''}
   ${tiles ? `<div class="tiles o5">${tiles}</div>` : ''}
   <div class="grid o6" id="live"></div>
   </div>`;
-  renderLive();
+  renderLive(); glow(el);
   on('syncPaste', pasteSync); on('syncHow', openSyncHelp); on('heroSync', pasteSync);
 }
 
@@ -782,7 +791,7 @@ function openSession(id){
   const s = sessions().find(x => x.id === id); if (!s) return;
   sheet(`<h2>${ic(ICON_FOR(s.type))}${esc(s.type)}</h2><p class="muted">${new Date(s.start).toLocaleString('en-AU', {weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit'})}</p>
     <div class="stats"><div><b>${dur(s.secs)}</b><span>Time</span></div><div><b>${eVal(s.kcal)}</b><span>${eUnit()}</span></div><div><b>${s.avg}</b><span>Avg bpm</span></div><div><b>${s.max}</b><span>Max bpm</span></div></div>
-    ${trace(s.pts, 0, s.secs, 96, 1)}
+    ${trace(s.pts, 0, Math.max(s.secs, (s.pts[s.pts.length - 1] || [0])[0]), 96, 1)}
     <p class="muted" style="margin:14px 0 2px">${mins(activeSecs(s))} active minute${mins(activeSecs(s)) == 1 ? '' : 's'}</p>
     ${zoneBars(s.zones)}
     <label class="lbl">Type</label><div class="chips" id="ssType">${TYPES.map(([t, i]) => `<button class="chip${s.type === t ? ' on' : ''}" data-t="${t}" aria-pressed="${s.type === t}">${ic(i)}${t}</button>`).join('')}</div>

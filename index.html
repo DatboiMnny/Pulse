@@ -154,7 +154,7 @@ button.chip{min-height:44px}
 .rg{position:absolute;left:18%;right:18%;border-top:2px solid var(--amber);border-bottom:2px solid #fff;background:repeating-linear-gradient(90deg,var(--hatch) 0 1px,transparent 1px 4px)}
 .pt{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--c,#fff);box-shadow:0 0 0 2px rgba(60,12,2,.75)}
 /* sits one width to the left, so moving it never widens the page */
-.comet{position:absolute;inset:0 100% 0 -100%;pointer-events:none}
+.comet{opacity:0;position:absolute;inset:0 100% 0 -100%;pointer-events:none}
 .comet::before{content:"";position:absolute;left:100%;width:7px;height:7px;margin:-3.5px;border-radius:50%;background:#fff;box-shadow:0 0 14px 5px rgba(255,214,120,.75)}
 .cross{position:absolute;top:-4px;bottom:0;width:1.5px;margin-left:-.75px;background:#fff;pointer-events:none;z-index:2}
 .cross::before{content:"";position:absolute;top:-4px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff}
@@ -270,6 +270,9 @@ ol.how{padding-left:20px;margin:8px 0;line-height:1.55}
   .gauge{width:92px;gap:6px}
 }
 
+/* Home Screen app: keeps scrolled text from running under the clock */
+body::after{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top);z-index:8;pointer-events:none;background:linear-gradient(var(--deep2) 75%,transparent)}
+
 /* one entrance when a screen opens: charts draw in from the left */
 @media (prefers-reduced-motion:no-preference){
   .enter .plot{animation:wipe .9s cubic-bezier(.3,.7,.2,1) backwards .12s}
@@ -307,8 +310,9 @@ ol.how{padding-left:20px;margin:8px 0;line-height:1.55}
 </main>
 <div id="modal" class="modal hidden"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="health.js"></script>
-<script src="app.js"></script>
+<!-- raise ?v= with CACHE in sw.js, so a phone never mixes old and new files -->
+<script src="health.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');</script>
 </body>
 </html>
