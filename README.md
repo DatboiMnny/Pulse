@@ -6,7 +6,10 @@ Manny's personal health tracker for the Amazfit Helio Strap. A small web app (PW
 - **Sleep**: sleep score, stage timeline, stage minutes and %, efficiency, time to fall asleep, wake-ups, sleeping HR/HRV/SpO2, 14-night chart, sleep debt, bedtime consistency.
 - **Workouts**: Pulse-recorded workouts (HR graph, zones, calories) plus Zepp workouts from Apple Health.
 - **Trends**: 7/30/90 days of recovery, sleep, HRV, resting HR, night HR, SpO2, breathing, wrist temp, steps, energy, VO2 max, zones.
-- **Me**: profile, max HR, goal, theme, Apple Health import, backup/restore.
+- **Me**: profile, max HR, goal, Day/Night theme, Apple Health import, backup/restore.
+
+## Look
+Rust and orange, light Helvetica numerals, dark see-through cards, one cream pill for whatever is selected. All styles are in `index.html`; charts are small SVG/CSS helpers at the top of `app.js` (`chart` is the shared frame with the tap/hover readout). Themes: Day, and a dimmer Night. `runner.webp` and `athlete.webp` are AI-generated pictures; icons are [Tabler Icons](https://tabler.io/icons) (MIT).
 
 ## Data in (iPhone)
 Zepp syncs the Helio Strap's data to Apple Health. Pulse reads it two ways (`health.js`):

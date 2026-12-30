@@ -4,26 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pulse Sync shortcut</title>
-<meta name="theme-color" content="#f2f5f9">
+<meta name="theme-color" content="#6b1106">
 <style>
-:root{--bg:#f2f5f9;--card:#fff;--ink:#121826;--muted:#7a8496;--soft:#eef2f7;--brand:#1f6feb;--hr:#ff4f6b}
-@media (prefers-color-scheme:dark){:root{--bg:#0b0f17;--card:#151b26;--ink:#eef2f8;--muted:#95a0b3;--soft:#1c2433;--brand:#6ea8ff}}
-body{margin:0;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;padding:calc(16px + env(safe-area-inset-top)) 16px 40px}
+:root{--ink:#fff;--muted:rgba(255,232,220,.8);--card:rgba(58,14,2,.62);--well:rgba(40,8,1,.7);--amber:#ffc46b;--bg:linear-gradient(165deg,#410902,#6b1106 26%,#b03a09 62%,#8f2204);--base:#6b1106}
+@media (prefers-color-scheme:dark){:root{--card:rgba(120,48,18,.26);--bg:linear-gradient(165deg,#120301,#1d0602 30%,#421305 66%,#200702);--base:#1d0602}}
+body{margin:0;font:400 16px/1.5 "Helvetica Neue",Helvetica,Arial,sans-serif;background:var(--bg) fixed,var(--base);color:var(--ink);padding:calc(16px + env(safe-area-inset-top)) 14px 40px}
 main{max-width:600px;margin:0 auto}
-h1{font-size:28px;margin:8px 0 4px;letter-spacing:-.02em}
-h2{font-size:18px;margin:0 0 8px}
-.card{background:var(--card);border-radius:22px;padding:18px;margin:14px 0}
+h1{font-size:28px;font-weight:500;margin:18px 0 4px;letter-spacing:-.02em}
+h2{font-size:18px;font-weight:500;margin:0 0 8px}
+b{font-weight:500}
+.card{background:var(--card);border-radius:24px;padding:18px;margin:12px 0}
 .muted{color:var(--muted)}
 ol{padding-left:22px;margin:8px 0}li{margin:7px 0}
-code,.a{background:var(--soft);border-radius:8px;padding:2px 7px;font-weight:600;font-family:inherit}
-.a{color:var(--brand)}
-table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 4px;border-top:1px solid var(--soft)}td:last-child{color:var(--muted)}
-.tip{border-left:4px solid var(--hr);padding:4px 0 4px 12px;margin:10px 0}
-a{color:var(--brand)}
+code,.a{background:var(--well);border-radius:8px;padding:2px 7px;font-weight:500;font-family:inherit}
+.a{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:15px}td{padding:7px 4px;border-top:1px solid rgba(255,220,200,.16)}td:last-child{color:var(--muted)}
+.tip{background:var(--well);border-radius:14px;padding:10px 12px;margin:10px 0}
+a{color:var(--amber)}
+.back{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:13px;background:#f7f8ef;color:#1f0a03;text-decoration:none}
 </style>
 </head>
 <body><main>
-<p><a href="./">‹ Back to Pulse</a></p>
+<p><a class="back" href="./">‹ Back to Pulse</a></p>
 <h1>Pulse Sync shortcut</h1>
 <p class="muted">A one-time setup, about 10 minutes. After that, one tap copies your last 2 days of Apple Health data, and Pulse reads it.</p>
 
